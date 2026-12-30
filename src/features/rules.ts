@@ -176,9 +176,9 @@ export class RuleRegistry {
   }
 
   /**
-   * Cambia el valor por defecto del booleano viejo de una regla: lo usa, en `register`, una distribución
-   * que viene más exigente que el núcleo. App exige la categoría del `NOTE` y el núcleo no, así que
-   * `N1` tiene que estar encendida de fábrica en App y apagada en el núcleo. Es la contracara en código
+   * Cambia el valor por defecto del booleano viejo de una regla: lo usa, en `registerRules`, una distribución
+   * que viene más exigente que el núcleo. Si exige la categoría del `NOTE` y el núcleo no,
+   * `N1` tiene que estar encendida de fábrica en ella y apagada en el núcleo. Es la contracara en código
    * del default que esa distribución declara en su `package.json`, para que el servidor se comporte
    * igual cuando el cliente no manda la clave (MCP, tests).
    */
@@ -211,7 +211,7 @@ export class RuleRegistry {
   }
 
   /**
-   * Si la regla está apagada. Lo consultan las reglas caras antes de trabajar: `toLspDiagnostic`
+   * Si la regla está apagada. Lo consultan las reglas caras antes de trabajar: el análisis
    * descarta igual lo que vuelve de una regla en `off`, pero calcularlo para tirarlo es tiempo perdido.
    * Un código que no está registrado no está apagado: que no se pueda configurar no lo silencia.
    */

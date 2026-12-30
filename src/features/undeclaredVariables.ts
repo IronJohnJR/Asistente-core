@@ -4,13 +4,14 @@
  *
  * Copyright (c) 2026 Juan Rossano. */
 
+import { insertAt, type Fix, type FixTarget } from '../fixes';
 import { MemberDecl, ParseDiagnostic, ParsedFile, Pos } from '../model';
-import type { HostApi } from '../plugin';
+import type { AnalysisApi } from '../plugin';
 import { isKeyword, memberLocals, splitTopLevel } from '../parser/prgParser';
 import { splitLines } from '../text/encoding';
 import { scanLines } from '../text/scanner';
 import { LogicalLine, logicalLineAt, toPosition } from '../text/logicalLines';
-import { readOnlyReason } from './rename';
+import { readOnlyReason } from '../readOnly';
 
 /** Código del diagnóstico (para filtrarlo o desactivarlo). */
 export const UNDECLARED_VARIABLE = 'L1';
@@ -162,7 +163,7 @@ function checkMember(member: MemberDecl, lines: string[], scanned: ReturnType<ty
  * falla: crea otra variable. Solo se miran los métodos y procedimientos (el cuerpo suelto de un `.prg`
  * no), solo los nombres con la convención de VFP (`lcX`, `tnY`) y nunca una línea con macro (`&`).
  */
-export function undeclaredVariableDiagnostics(uri: string, text: string, parsed: ParsedFile, api: HostApi): ParseDiagnostic[] {
+export function undeclaredVariableDiagnostics(uri: string, text: string, parsed: ParsedFile, api: AnalysisApi): ParseDiagnostic[] {
   const out: ParseDiagnostic[] = [];
   // Un archivo que nadie edita a mano (generado, stub, clase VCX) no se analiza: el aviso no tendría
   // a quién avisarle. Quién lo sabe es el plugin; el núcleo solo pregunta.
@@ -172,4 +173,16 @@ export function undeclaredVariableDiagnostics(uri: string, text: string, parsed:
   for (const c of parsed.classes) for (const m of c.members) if (esCodigo(m)) checkMember(m, lines, scanned, out);
   for (const m of parsed.procedures) if (esCodigo(m)) checkMember(m, lines, scanned, out);
   return out;
+}
+
+/** Corrección de L1: declarar la variable como `local` en el método. */
+export function declareLocalFix(diagnostic: FixTarget, eol = '\n'): Fix | undefined {
+  const data = diagnostic.data as AddLocalData | undefined;
+  if (data?.kind !== 'addLocal') return undefined;
+  const edit = data.append
+    ? insertAt(data.append, `, ${data.name}`)
+    : data.insert
+      ? insertAt({ line: data.insert.line, character: 0 }, `${data.insert.indent}local ${data.name}${eol}`)
+      : undefined;
+  return edit && { title: `Declarar ${data.name} como local`, preferred: true, edits: [edit] };
 }

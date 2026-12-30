@@ -12,7 +12,7 @@ import { LogicalLine, logicalLineAt, toOffset, toPosition } from '../text/logica
 import { scanLines, ScannedLine } from '../text/scanner';
 import { baseNameNoExt } from '../uri';
 import { Assignments } from './assignments';
-import type { HostApi, ResolvedTarget, StringCallContext, TypeResult, VfpPlugin } from '../plugin';
+import type { AnalysisApi, ResolvedTarget, StringCallContext, TypeResult, AnalysisPlugin } from '../plugin';
 
 export interface CursorContext {
   uri: string;
@@ -225,8 +225,8 @@ export class Resolver {
 
   constructor(
     readonly index: SymbolIndex,
-    private readonly plugins: () => VfpPlugin[],
-    private readonly api: () => HostApi,
+    private readonly plugins: () => AnalysisPlugin[],
+    private readonly api: () => AnalysisApi,
   ) {
     this.assignments = new Assignments(this, plugins, api);
   }

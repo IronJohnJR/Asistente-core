@@ -15,8 +15,7 @@
  * igual que no se colorea: tachar por heurística sería afirmar algo que no se sabe.
  */
 
-import { DiagnosticTag } from 'vscode-languageserver-types';
-import type { ParseDiagnostic } from '../model';
+import { DiagnosticTags, type ParseDiagnostic } from '../model';
 import type { CursorContext, Resolver } from './resolve';
 import { contextWalker } from './context';
 import { symbolName } from './diagnostics';
@@ -60,7 +59,7 @@ export function deprecatedUseDiagnostics(ctx: CursorContext, resolver: Resolver)
         code: DEPRECATED_USE,
         message: `Obsoleto: ${symbolName({ name: decl.name, className: target.members![0].owner?.decl.name })} está marcado como [Obsoleto].`,
         range: { start: { line, character: char }, end: { line, character: char + word.length } },
-        tags: [DiagnosticTag.Deprecated],
+        tags: [DiagnosticTags.deprecated],
       });
     }
   }

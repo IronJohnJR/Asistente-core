@@ -22,10 +22,10 @@
  * es la forma más fácil de que una regla nueva nazca ya ignorada.
  *
  * El prefijo es el de la distribución. El núcleo entiende `vfp-` siempre; quien lo embebe puede sumar
- * el suyo (`app-`) por `HostOptions.suppressPrefixes`.
+ * el suyo (`app-`) con `suppressPrefixes`.
  */
 
-import { Range as Rng, TextEdit, CodeAction, CodeActionKind, Diagnostic } from 'vscode-languageserver-types';
+import { insertAt, type Edit, type Fix, type FixTarget } from '../fixes';
 import type { ParseDiagnostic } from '../model';
 import { scanLines, type ScannedLine } from '../text/scanner';
 import type { RuleRegistry } from './rules';
@@ -113,7 +113,7 @@ export function scanSuppressions(
       diagnostics.push({
         code: SUPPRESSION_MISSING_CODE,
         message: 'Supresión sin código: hay que nombrar la regla que se suprime.',
-        range: Rng.create(line, comentario.col, line, l.text.length),
+        range: { start: { line, character: comentario.col }, end: { line, character: l.text.length } },
       });
     }
   });
@@ -178,16 +178,15 @@ export function suppressionsOf(
 }
 
 /**
- * Quick fix «Suprimir X en esta línea». Si arriba ya hay una directiva `disable-next-line`, le agrega
+ * Corrección «Suprimir X en esta línea». Si arriba ya hay una directiva `disable-next-line`, le agrega
  * el código en lugar de escribir otra línea; si no, inserta una con la misma indentación.
  */
-export function suppressFix(
-  uri: string,
-  diagnostic: Diagnostic,
+export function suppressionFix(
+  diagnostic: FixTarget,
   lines: string[],
   prefix = DEFAULT_SUPPRESS_PREFIX,
   eol = '\n',
-): CodeAction | undefined {
+): Fix | undefined {
   const code = typeof diagnostic.code === 'string' ? diagnostic.code : undefined;
   if (!code || NEVER_SUPPRESSED.includes(code.toUpperCase())) return undefined;
   const line = diagnostic.range.start.line;
@@ -197,20 +196,15 @@ export function suppressFix(
   const re = directiveRe([prefix, DEFAULT_SUPPRESS_PREFIX]);
   const comentario = anterior === undefined ? undefined : commentOf(scanLines([anterior])[0]);
   const m = comentario ? re.exec(comentario.text.trim()) : undefined;
-  let edit: TextEdit;
+  let edit: Edit;
   if (m && m[1].toLowerCase() === 'disable-next-line') {
     // Ya hay una directiva arriba: se le suma el código, sin repetirlo.
     const yaEstan = m[2].split(SEPARATORS).map((c) => c.trim()).filter(Boolean);
     if (yaEstan.some((c) => c.toUpperCase() === code.toUpperCase())) return undefined;
-    edit = TextEdit.insert({ line: line - 1, character: anterior!.length }, `, ${code}`);
+    edit = insertAt({ line: line - 1, character: anterior!.length }, `, ${code}`);
   } else {
     const sangria = actual.slice(0, actual.length - actual.trimStart().length);
-    edit = TextEdit.insert({ line, character: 0 }, `${sangria}* ${prefix}-disable-next-line ${code}${eol}`);
+    edit = insertAt({ line, character: 0 }, `${sangria}* ${prefix}-disable-next-line ${code}${eol}`);
   }
-  return {
-    title: `Suprimir ${code} en esta línea`,
-    kind: CodeActionKind.QuickFix,
-    diagnostics: [diagnostic],
-    edit: { changes: { [uri]: [edit] } },
-  };
+  return { title: `Suprimir ${code} en esta línea`, edits: [edit] };
 }

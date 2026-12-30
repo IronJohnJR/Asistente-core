@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parsePrg } from '../src/core/parser/prgParser';
-import { scanLine, scanLines } from '../src/core/text/scanner';
-import { buildLogicalLines } from '../src/core/text/logicalLines';
-import { CORE_RULES, RuleRegistry } from '../src/core/features/rules';
+import { parsePrg } from '../src/parser/prgParser';
+import { scanLine, scanLines } from '../src/text/scanner';
+import { buildLogicalLines } from '../src/text/logicalLines';
+import { CORE_RULES, RuleRegistry } from '../src/features/rules';
 import { parseFixture } from './helpers';
 
 describe('scanner', () => {

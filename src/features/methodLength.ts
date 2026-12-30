@@ -5,10 +5,10 @@
  * Copyright (c) 2026 Juan Rossano. */
 
 import { MemberDecl, ParseDiagnostic, ParsedFile } from '../model';
-import type { HostApi } from '../plugin';
+import type { AnalysisApi } from '../plugin';
 import { splitLines } from '../text/encoding';
 import { scanLines, type ScannedLine } from '../text/scanner';
-import { readOnlyReason } from './rename';
+import { readOnlyReason } from '../readOnly';
 import { symbolName } from './diagnostics';
 
 /** Código del diagnóstico (para filtrarlo, configurarlo o suprimirlo). */
@@ -47,7 +47,7 @@ export function longMethodDiagnostics(
   uri: string,
   text: string,
   parsed: ParsedFile,
-  api: HostApi,
+  api: AnalysisApi,
   max = DEFAULT_MAX_METHOD_LINES,
 ): ParseDiagnostic[] {
   const out: ParseDiagnostic[] = [];

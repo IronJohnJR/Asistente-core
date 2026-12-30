@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import fg from 'fast-glob';
-import { memberLocals, parsePrg } from '../src/core/parser/prgParser';
-import { readPrgSync, splitLines } from '../src/core/text/encoding';
-import { pathToUri } from '../src/core/uri';
-import { buildCursorContext } from '../src/core/features/resolve';
-import { SymbolIndex } from '../src/core/index/symbolIndex';
-import type { MemberDecl } from '../src/core/model';
+import { memberLocals, parsePrg } from '../src/parser/prgParser';
+import { readPrgSync, splitLines } from '../src/text/encoding';
+import { pathToUri } from '../src/uri';
+import { buildCursorContext } from '../src/features/resolve';
+import { SymbolIndex } from '../src/index/symbolIndex';
+import type { MemberDecl } from '../src/model';
 import { FIXTURES } from './helpers';
 
 const files = fg.sync('**/*.prg', { cwd: FIXTURES, absolute: true, caseSensitiveMatch: false });

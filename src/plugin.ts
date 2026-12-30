@@ -4,12 +4,10 @@
  *
  * Copyright (c) 2026 Juan Rossano. */
 
-import type { CodeAction, CompletionItem, CompletionList, Connection, Diagnostic, ServerCapabilities, SignatureInformation } from 'vscode-languageserver';
 import { ParseDiagnostic, ParsedFile, Rng, VarDecl } from './model';
 import { ClassEntry, FileEntry, LayerInfo, MemberEntry, SymbolIndex } from './index/symbolIndex';
 import type { CursorContext, Resolver } from './features/resolve';
 import type { RuleRegistry } from './features/rules';
-import type { CompletionWord } from './features/completion';
 import type { Tracer } from './trace';
 
 /** Raíz a indexar. */
@@ -56,27 +54,27 @@ export interface StringCallContext {
   range: Rng;
 }
 
-export interface TypeResolver {
+export interface TypeResolver<A extends AnalysisApi = AnalysisApi> {
   /** Tipo de una cadena de receptor (`['_screen','app','sesion']`). undefined = no sabe. */
-  resolveChain(chain: string[], ctx: CursorContext, api: HostApi): TypeResult | undefined;
+  resolveChain(chain: string[], ctx: CursorContext, api: A): TypeResult | undefined;
 }
 
-export interface StringResolver {
-  resolveString(call: StringCallContext, ctx: CursorContext, api: HostApi): ResolvedTarget | undefined;
+export interface StringResolver<A extends AnalysisApi = AnalysisApi> {
+  resolveString(call: StringCallContext, ctx: CursorContext, api: A): ResolvedTarget | undefined;
 }
 
-export interface HostApi {
-  connection: Connection;
+/** Lo que el núcleo le ofrece a una regla o a un plugin. No sabe nada de editores ni de protocolos. */
+export interface AnalysisApi {
   index: SymbolIndex;
   resolver: Resolver;
   /**
-   * Las reglas de diagnóstico de este host. Un plugin registra las suyas en `register()`:
-   * `api.rules.register(...MIS_REGLAS)`. De ahí salen la severidad y el link a la documentación.
+   * Las reglas de diagnóstico de este host. Un plugin registra las suyas en
+   * `registerRules(rules)`. De ahí salen la severidad y el link a la documentación.
    */
   rules: RuleRegistry;
   /** Los plugins cargados, para que un feature del núcleo consulte sus ganchos. */
-  plugins(): VfpPlugin[];
-  /** Configuración completa recibida del cliente (todas las secciones pedidas). */
+  plugins(): AnalysisPlugin[];
+  /** Configuración completa, por sección. */
   settings(): Record<string, unknown>;
   /** Carpetas del workspace, con el proyecto activo primero (la del `.code-workspace`, `"path": "."`). */
   workspaceRoots(): string[];
@@ -88,90 +86,57 @@ export interface HostApi {
   reindex(): Promise<void>;
   /** Cronómetro del servidor (setting `<sección>.trace`). */
   tracer: Tracer;
-  /**
-   * Envuelve un handler LSP del plugin para que la traza registre cuánto tardó. Es el mismo
-   * envoltorio que usa el núcleo; con `trace: "off"` no toma el tiempo.
-   */
-  traced<A extends unknown[], R>(label: string, handler: (...args: A) => R): (...args: A) => R;
 }
 
-export interface VfpPlugin {
+/**
+ * Puntos de extensión del análisis. Valen igual en un editor, en la CLI o en un servidor. Un host puede
+ * pasarles a los ganchos una interfaz más rica que `AnalysisApi`: es el parámetro `A`.
+ */
+export interface AnalysisPlugin<A extends AnalysisApi = AnalysisApi> {
   id: string;
   /** Secciones de configuración adicionales que necesita el plugin. */
   configSections?: string[];
   /** Llamadas cuyos argumentos registra el parser (en minúsculas). */
   callNames?: string[];
-  typeResolvers?: TypeResolver[];
+  typeResolvers?: TypeResolver<A>[];
   /**
    * Tipo del lado derecho de una asignación que el núcleo no sabe resolver: las fábricas del
    * framework (`loX = CrearPieza("Motor")`). El núcleo ya resuelve `createobject()`,
    * `newobject()` y los encadenamientos (`this.CrearAlgo()`).
    */
-  assignedFrom?(rhs: string, ctx: CursorContext, api: HostApi): TypeResult | undefined;
-  stringResolvers?: StringResolver[];
-  capabilities?(): Partial<ServerCapabilities>;
+  assignedFrom?(rhs: string, ctx: CursorContext, api: A): TypeResult | undefined;
+  stringResolvers?: StringResolver<A>[];
   /** Raíces adicionales a indexar. */
-  roots?(api: HostApi): Promise<RootSpec[]>;
+  roots?(api: A): Promise<RootSpec[]>;
   /** Carga índices externos (por ejemplo `.symbols`) después de indexar las fuentes. */
-  afterIndex?(api: HostApi): Promise<void>;
-  /** Registra handlers LSP adicionales. */
-  register?(api: HostApi): void;
-  /** Diagnósticos adicionales para un archivo abierto. */
-  diagnose?(file: FileEntry, ctx: { text: string; lines: string[] }, api: HostApi): ParseDiagnostic[];
+  afterIndex?(api: A): Promise<void>;
+  /** Suma reglas al registro, o cambia sus valores por defecto. Corre antes de leer la configuración. */
+  registerRules?(rules: RuleRegistry): void;
+  /** Diagnósticos adicionales de un archivo. */
+  diagnose?(file: FileEntry, ctx: { text: string; lines: string[] }, api: A): ParseDiagnostic[];
   /** Permite reemplazar o filtrar los diagnósticos del parser (por ejemplo, reclasificar D1). */
-  transformDiagnostics?(diagnostics: ParseDiagnostic[], file: FileEntry, api: HostApi): ParseDiagnostic[];
-  /** Firmas para llamadas que no resolvió el índice (por ejemplo, funciones nativas de VFP). */
-  signatureFallback?(callee: string, hasReceiver: boolean): SignatureInformation[] | undefined;
-  /** Code actions adicionales. */
-  codeActions?(uri: string, diagnostics: Diagnostic[], range: Rng, api: HostApi): Promise<CodeAction[]> | CodeAction[];
+  transformDiagnostics?(diagnostics: ParseDiagnostic[], file: FileEntry, api: A): ParseDiagnostic[];
   /** Markdown extra para el hover de un target. */
-  hover?(target: ResolvedTarget, ctx: CursorContext, api: HostApi): string[] | undefined;
+  hover?(target: ResolvedTarget, ctx: CursorContext, api: A): string[] | undefined;
   /** Opciones de parseo por archivo (por ejemplo, encabezados para generados). */
-  parseHint?(path: string, api: HostApi): { headersOnly?: boolean; skip?: boolean } | undefined;
+  parseHint?(path: string, api: A): { headersOnly?: boolean; skip?: boolean } | undefined;
   /**
    * Excluye un archivo de los resultados heurísticos por nombre (receptor de tipo desconocido),
    * por ejemplo mocks o generados. Si todos quedan excluidos, se conservan.
    */
-  excludeHeuristic?(uri: string, api: HostApi): boolean;
+  excludeHeuristic?(uri: string, api: A): boolean;
   /**
    * Excluye un archivo de las búsquedas que recorren todo el workspace (Find References, Call
    * Hierarchy). Distinto de `excludeHeuristic`, que solo filtra candidatos por nombre y conserva la
    * lista si quedara vacía: acá el archivo directamente no se lee.
    */
-  excludeFromSearch?(uri: string, api: HostApi): boolean;
+  excludeFromSearch?(uri: string, api: A): boolean;
   /**
    * Por qué este archivo no se puede editar en un refactor (rename), o undefined si sí se puede.
    * Devuelve el motivo y no un booleano porque el aviso lo escribe quien sabe: el núcleo nombra lo
    * de Visual FoxPro (una clase VCX, un archivo leído solo por encabezados) y el plugin lo suyo.
    * El texto se usa tal cual en un aviso, en plural y en minúscula: "código generado", "un stub".
    */
-  readOnly?(uri: string, api: HostApi): string | undefined;
-  /**
-   * Ítems de completion que el núcleo no puede conocer: globales del framework, archivos generados.
-   * Se suman a los del núcleo (locales, miembros, procedimientos, tipos), con el mismo `add` que respeta
-   * el tope y los duplicados. El orden es por `sortText`: 1 locales, 2 miembros, 3 globales,
-   * 4 clases y tipos tras `as`, 5 procedimientos, 6 funciones nativas.
-   */
-  completionItems?(word: CompletionWord, ctx: CursorContext, api: HostApi): CompletionItem[] | undefined;
-  /**
-   * Completion dentro de un string literal, por ejemplo los nombres que una fábrica puede resolver.
-   * Es el espejo de `stringResolvers`, que hace lo mismo para ir a la definición.
-   */
-  stringCompletion?(call: StringCallContext, ctx: CursorContext, api: HostApi): CompletionList | undefined;
-  /**
-   * Texto extra para el CodeLens de una clase, por ejemplo cómo la crea una fábrica. Se suma a lo
-   * que pone el núcleo (subclases y overrides). Misma forma que `hover`.
-   */
-  codeLens?(cls: ClassEntry, api: HostApi): string[] | undefined;
-  /** Formato de las plantillas al escribir `function`, `define class`, etc. */
-  templateStyle?(api: HostApi): TemplateStyle | undefined;
-  onParsed?(file: ParsedFile, api: HostApi): void;
-}
-
-/** Cómo se escriben las plantillas de código: lo propio de cada framework. */
-export interface TemplateStyle {
-  /** Línea separadora antes de cada método, sin el salto final. Vacío: no se pone. */
-  separator?: string;
-  /** Indentación de los miembros dentro de una clase. */
-  indent?: string;
+  readOnly?(uri: string, api: A): string | undefined;
+  onParsed?(file: ParsedFile, api: A): void;
 }

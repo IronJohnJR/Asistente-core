@@ -18,14 +18,14 @@
  * pierde el aviso.
  */
 
-import { DiagnosticTag, TextEdit, CodeAction, CodeActionKind, type Diagnostic } from 'vscode-languageserver-types';
-import { MemberDecl, ParseDiagnostic, ParsedFile, Rng } from '../model';
-import type { HostApi } from '../plugin';
+import type { Fix, FixTarget } from '../fixes';
+import { DiagnosticTags, MemberDecl, ParseDiagnostic, ParsedFile, Rng } from '../model';
+import type { AnalysisApi } from '../plugin';
 import { memberLocals } from '../parser/prgParser';
 import { splitLines } from '../text/encoding';
 import { scanLines, type ScannedLine } from '../text/scanner';
 import { logicalLineAt } from '../text/logicalLines';
-import { readOnlyReason } from './rename';
+import { readOnlyReason } from '../readOnly';
 
 /** Código del diagnóstico. */
 export const UNUSED_LOCAL = 'L2';
@@ -71,14 +71,14 @@ function checkMember(member: MemberDecl, lines: string[], scanned: ScannedLine[]
       code: UNUSED_LOCAL,
       message: `Variable sin usar: ${v.name} se declara y no se usa en el método.`,
       range: v.range,
-      tags: [DiagnosticTag.Unnecessary],
+      tags: [DiagnosticTags.unnecessary],
       data: { kind: 'removeLocal', name: v.name, line: v.line } satisfies RemoveLocalData,
     });
   }
 }
 
 /** Las locales declaradas y no usadas del archivo. */
-export function unusedLocalDiagnostics(uri: string, text: string, parsed: ParsedFile, api: HostApi): ParseDiagnostic[] {
+export function unusedLocalDiagnostics(uri: string, text: string, parsed: ParsedFile, api: AnalysisApi): ParseDiagnostic[] {
   const out: ParseDiagnostic[] = [];
   // Igual que L1: lo que nadie edita a mano no se analiza, el aviso no tendría a quién avisarle.
   if (readOnlyReason(uri, api)) return out;
@@ -101,8 +101,8 @@ function sinElNombre(linea: string, name: string): string | undefined {
   return quedan.length ? `${m[1]}${quedan.join(', ')}` : undefined;
 }
 
-/** Quick fix «Quitar `lnX` del local». */
-export function removeLocalFix(uri: string, diagnostic: Diagnostic, lines: string[]): CodeAction | undefined {
+/** Corrección de L2: «Quitar `lnX` del local». */
+export function dropLocalFix(diagnostic: FixTarget, lines: string[]): Fix | undefined {
   const data = diagnostic.data as RemoveLocalData | undefined;
   if (data?.kind !== 'removeLocal') return undefined;
   const linea = lines[data.line];
@@ -116,10 +116,5 @@ export function removeLocalFix(uri: string, diagnostic: Diagnostic, lines: strin
   if (nueva === undefined && lines[data.line + 1] === undefined) {
     rango.end = { line: data.line, character: linea.length };
   }
-  return {
-    title: `Quitar ${data.name} del local`,
-    kind: CodeActionKind.QuickFix,
-    diagnostics: [diagnostic],
-    edit: { changes: { [uri]: [TextEdit.replace(rango, nueva ?? '')] } },
-  };
+  return { title: `Quitar ${data.name} del local`, edits: [{ range: rango, newText: nueva ?? '' }] };
 }

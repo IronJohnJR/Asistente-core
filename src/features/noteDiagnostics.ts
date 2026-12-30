@@ -4,11 +4,9 @@
  *
  * Copyright (c) 2026 Juan Rossano. */
 
-import { CodeAction, CodeActionKind, Diagnostic, TextEdit } from 'vscode-languageserver-types';
+import { insertAt, type Fix, type FixTarget } from '../fixes';
 import type { MemberDecl, ParseDiagnostic, ParsedFile, Rng } from '../model';
 import type { FileEntry, SymbolIndex } from '../index/symbolIndex';
-import { splitLines } from '../text/encoding';
-import type { CursorContext } from './resolve';
 import { addParamRows, fullLinesRange, generateNote, leadingWhitespace, prependCategory } from './noteEditor';
 import { symbolName } from './diagnostics';
 
@@ -144,54 +142,40 @@ export function reclassifyNoteDiagnostics(diags: ParseDiagnostic[], parsed: Pars
   );
 }
 
-/** Quick fixes de `NOTE`: poner la categoría, agregar los parámetros que faltan, generarlo desde la firma. */
-export function noteCodeActions(uri: string, diagnostics: Diagnostic[], range: Rng, text: string, ctx: CursorContext | undefined, s: NoteSettings): CodeAction[] {
-  const actions: CodeAction[] = [];
-  const lines = splitLines(text);
-  const eol = text.includes('\r\n') ? '\r\n' : '\n';
-  for (const d of diagnostics) {
-    const data = d.data as { kind?: string; line?: number; start?: number; end?: number; names?: string[] } | undefined;
-    if (data?.kind === 'noteCategory' && data.line !== undefined) {
-      const line = lines[data.line];
-      for (const cat of s.categories) {
-        actions.push({
-          title: `NOTE: usar categoría [${cat}]`,
-          kind: CodeActionKind.QuickFix,
-          diagnostics: [d],
-          edit: { changes: { [uri]: [TextEdit.replace(fullLinesRange(data.line, data.line, line.length), prependCategory(line, cat))] } },
-        });
-      }
-    }
-    if (data?.kind === 'noteAddParams' && data.start !== undefined && data.end !== undefined && data.names) {
-      const block = lines.slice(data.start, data.end + 1);
-      actions.push({
-        title: `NOTE: agregar ${data.names.join(', ')} a Parametros`,
-        kind: CodeActionKind.QuickFix,
-        diagnostics: [d],
-        isPreferred: true,
-        edit: {
-          changes: { [uri]: [TextEdit.replace(fullLinesRange(data.start, data.end, lines[data.end].length), addParamRows(block, data.names).join(eol))] },
-        },
-      });
-    }
+/** Correcciones de un aviso de `NOTE`: poner la categoría (una por cada válida) o agregar los parámetros que faltan. */
+export function noteFixes(diagnostic: FixTarget, lines: string[], categories: string[], eol = '\n'): Fix[] {
+  const data = diagnostic.data as { kind?: string; line?: number; start?: number; end?: number; names?: string[] } | undefined;
+  if (data?.kind === 'noteCategory' && data.line !== undefined) {
+    const at = data.line;
+    const line = lines[at];
+    return categories.map((cat) => ({
+      title: `NOTE: usar categoría [${cat}]`,
+      edits: [{ range: fullLinesRange(at, at, line.length), newText: prependCategory(line, cat) }],
+    }));
   }
-  // "Generar NOTE desde la firma" sobre una declaración sin NOTE.
-  if (!ctx) return actions;
-  const line = range.start.line;
-  const all = [...ctx.parsed.classes.flatMap((c) => c.members), ...ctx.parsed.procedures];
+  if (data?.kind === 'noteAddParams' && data.start !== undefined && data.end !== undefined && data.names) {
+    const block = lines.slice(data.start, data.end + 1);
+    return [
+      {
+        title: `NOTE: agregar ${data.names.join(', ')} a Parametros`,
+        preferred: true,
+        edits: [{ range: fullLinesRange(data.start, data.end, lines[data.end].length), newText: addParamRows(block, data.names).join(eol) }],
+      },
+    ];
+  }
+  return [];
+}
+
+/** «Generar NOTE desde la firma» para la declaración que empieza en `line`, si no tiene `NOTE`. */
+export function generateNoteFix(parsed: ParsedFile, line: number, lines: string[], categories: string[], eol = '\n'): Fix | undefined {
+  const all = [...parsed.classes.flatMap((c) => c.members), ...parsed.procedures];
   const m = all.find(
     (mm) => (mm.kind === 'method' || mm.kind === 'procedure' || mm.kind === 'function') && mm.range.start.line === line && mm.doc?.source !== 'note',
   );
-  if (!m) return actions;
+  if (!m) return undefined;
   // El NOTE va antes de las etiquetas *-- @tag que preceden a la función.
   let at = line;
   while (at > 0 && /^\s*\*--\s*@/.test(lines[at - 1])) at--;
-  const note = generateNote(m, leadingWhitespace(lines[line]), s.categories[0] ?? 'Categoria');
-  actions.push({
-    title: `Generar NOTE desde la firma de ${m.name}`,
-    kind: CodeActionKind.RefactorRewrite,
-    diagnostics: diagnostics.filter((d) => d.code === 'N6'),
-    edit: { changes: { [uri]: [TextEdit.insert({ line: at, character: 0 }, note.join(eol) + eol)] } },
-  });
-  return actions;
+  const note = generateNote(m, leadingWhitespace(lines[line]), categories[0] ?? 'Categoria');
+  return { title: `Generar NOTE desde la firma de ${m.name}`, edits: [insertAt({ line: at, character: 0 }, note.join(eol) + eol)] };
 }

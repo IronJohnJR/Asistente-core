@@ -16,6 +16,12 @@ export interface Rng {
   end: Pos;
 }
 
+/** Un lugar del código: archivo y rango. */
+export interface Location {
+  uri: string;
+  range: Rng;
+}
+
 export interface DocParam {
   name: string;
   text: string;
@@ -133,9 +139,12 @@ export interface ParseDiagnostic {
   data?: unknown;
   /** Ubicaciones relacionadas (se muestran debajo del diagnóstico). */
   related?: { uri: string; range: Rng; message: string }[];
-  /** Tags LSP (1 = Unnecessary, 2 = Deprecated). */
+  /** Marcas de presentación: `DiagnosticTags`. */
   tags?: number[];
 }
+
+/** Marcas de un diagnóstico, con los mismos números que usa el protocolo de los editores. */
+export const DiagnosticTags = { unnecessary: 1, deprecated: 2 } as const;
 
 /** Bloque NOTE encontrado en el archivo (lo usan reglas de diagnóstico de plugins). */
 export interface NoteRef {

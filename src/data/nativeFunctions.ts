@@ -4,8 +4,6 @@
  *
  * Copyright (c) 2026 Juan Rossano. */
 
-import { MarkupKind, SignatureInformation } from 'vscode-languageserver-types';
-
 /**
  * Catálogo acotado de funciones nativas de VFP para la ayuda de parámetros (§6.7.1).
  * Textos propios en español. Formato compacto: [nombre, parámetros, descripción, retorno].
@@ -174,22 +172,4 @@ export function nativeFunctionsWithPrefix(prefix: string, limit: number): Native
 /** Descripción de una nativa (doc bajo demanda de la completion). */
 export function nativeFunction(name: string): NativeFunction | undefined {
   return CATALOG.get(name.toLowerCase());
-}
-
-/** Firma de una función nativa (solo si la llamada no tiene receptor). */
-export function nativeSignature(callee: string, hasReceiver: boolean): SignatureInformation[] | undefined {
-  if (hasReceiver) return undefined;
-  const fn = CATALOG.get(callee.toLowerCase());
-  if (!fn) return undefined;
-  let label = `${fn.name}(`;
-  const parameters = fn.params.map((p, i) => {
-    label += i === 0 ? ' ' : ', ';
-    const text = p.optional ? `[${p.name}]` : p.name;
-    const start = label.length;
-    label += text;
-    return { label: [start, label.length] as [number, number], documentation: { kind: MarkupKind.Markdown, value: p.text } };
-  });
-  label += fn.params.length ? ' )' : ')';
-  if (fn.returns) label += ` → ${fn.returns}`;
-  return [{ label, parameters, documentation: { kind: MarkupKind.Markdown, value: `${fn.description}\n\n_Función nativa de VFP._` } }];
 }

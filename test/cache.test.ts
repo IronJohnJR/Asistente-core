@@ -3,10 +3,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import fg from 'fast-glob';
-import { parsePrg } from '../src/core/parser/prgParser';
-import { readPrgSync } from '../src/core/text/encoding';
-import { pathToUri } from '../src/core/uri';
-import { packParsed, ParseCache, unpackParsed } from '../src/core/index/workspaceScanner';
+import { parsePrg } from '../src/parser/prgParser';
+import { readPrgSync } from '../src/text/encoding';
+import { pathToUri } from '../src/uri';
+import { packParsed, ParseCache, unpackParsed } from '../src/index/workspaceScanner';
 import { FIXTURES } from './helpers';
 
 const files = fg.sync('**/*.prg', { cwd: FIXTURES, absolute: true, caseSensitiveMatch: false });

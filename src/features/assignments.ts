@@ -6,7 +6,7 @@
 
 import type { Rng } from '../model';
 import type { FileEntry, SymbolIndex } from '../index/symbolIndex';
-import type { HostApi, TypeResult, VfpPlugin } from '../plugin';
+import type { AnalysisApi, TypeResult, AnalysisPlugin } from '../plugin';
 import { DEFAULT_CALL_NAMES, findClosingParen, splitTopLevel } from '../parser/prgParser';
 import { readPrgSync, splitLines } from '../text/encoding';
 import { scanCode, scanLines, type ScannedLine } from '../text/scanner';
@@ -50,8 +50,8 @@ export class Assignments {
 
   constructor(
     private readonly resolver: Resolver,
-    private readonly plugins: () => VfpPlugin[],
-    private readonly api: () => HostApi,
+    private readonly plugins: () => AnalysisPlugin[],
+    private readonly api: () => AnalysisApi,
   ) {}
 
   /** Tipo del lado derecho de una asignación. */

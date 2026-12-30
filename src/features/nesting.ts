@@ -5,11 +5,11 @@
  * Copyright (c) 2026 Juan Rossano. */
 
 import { MemberDecl, ParseDiagnostic, ParsedFile } from '../model';
-import type { HostApi } from '../plugin';
+import type { AnalysisApi } from '../plugin';
 import { splitLines } from '../text/encoding';
 import { scanLines, type ScannedLine } from '../text/scanner';
 import { controlKeyword, controlLine, type ControlKind } from '../text/blocks';
-import { readOnlyReason } from './rename';
+import { readOnlyReason } from '../readOnly';
 import { symbolName } from './diagnostics';
 
 /** Código del diagnóstico (para filtrarlo, configurarlo o suprimirlo). */
@@ -85,7 +85,7 @@ export function deepNestingDiagnostics(
   uri: string,
   text: string,
   parsed: ParsedFile,
-  api: HostApi,
+  api: AnalysisApi,
   max = DEFAULT_MAX_NESTING,
   kinds: readonly ControlKind[] = NESTING_KINDS,
 ): ParseDiagnostic[] {

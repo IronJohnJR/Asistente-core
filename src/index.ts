@@ -4,7 +4,7 @@
  *
  * Copyright (c) 2026 Juan Rossano. */
 
-/** API pública del núcleo. La importan las extensiones que lo especializan para un framework. */
+/** API pública del núcleo: análisis de Visual FoxPro sin editor ni protocolo. La CLI no se exporta. */
 export * from './model';
 export * from './uri';
 export * from './plugin';
@@ -20,16 +20,8 @@ export * from './features/resolve';
 export * from './features/assignments';
 export * from './features/context';
 export * from './features/references';
-export * from './features/documentHighlight';
-export * from './features/callHierarchy';
-export * from './features/inlayHints';
-export * from './features/codeLens';
-export * from './features/completion';
 export * from './data/nativeFunctions';
 export * from './features/hover';
-export * from './features/signatureHelp';
-export * from './features/navigation';
-export * from './features/documentLinks';
 export * from './features/rules';
 export * from './features/suppressions';
 export * from './features/deprecatedUses';
@@ -42,9 +34,9 @@ export * from './features/noteDiagnostics';
 export * from './features/noteEditor';
 export * from './features/argumentTypes';
 export * from './features/undeclaredVariables';
-export * from './features/semanticTokens';
-export * from './features/folding';
-export * from './features/selectionRange';
-export * from './features/rename';
 export * from './trace';
-export * from './lspHost';
+export * from './readOnly';
+export * from './fixes';
+export * from './settings';
+export * from './analyze';
+export * from './workspace';

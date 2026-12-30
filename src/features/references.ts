@@ -5,16 +5,17 @@
  * Copyright (c) 2026 Juan Rossano. */
 
 import * as fs from 'fs';
-import { Location } from 'vscode-languageserver-types';
-import { ParsedFile } from '../model';
+import type { Location, ParsedFile, Rng } from '../model';
 import { ClassEntry, FileEntry, MemberEntry, SymbolIndex } from '../index/symbolIndex';
 import { decodePrg, splitLines } from '../text/encoding';
 import { logicalLineAt, toOffset } from '../text/logicalLines';
 import { scanLines } from '../text/scanner';
 import { uriToPath } from '../uri';
-import type { HostApi, ResolvedTarget } from '../plugin';
+import type { AnalysisApi, ResolvedTarget } from '../plugin';
 import { buildCursorContext, CursorContext, wordAt } from './resolve';
 import { contextAt, escapeRe } from './context';
+
+const location = (uri: string, range: Rng): Location => ({ uri, range });
 
 export interface ReferenceResult {
   exact: Location[];
@@ -45,7 +46,7 @@ export interface ReferenceOptions {
  */
 export async function findReferences(
   target: ResolvedTarget,
-  api: HostApi,
+  api: AnalysisApi,
   includeDeclaration: boolean,
   opts: ReferenceOptions = {},
 ): Promise<ReferenceResult> {
@@ -57,11 +58,11 @@ export async function findReferences(
   if (target.kind === 'class' && target.classes?.length) {
     classTarget = target.classes[0];
     name = classTarget.decl.name;
-    if (includeDeclaration) result.exact.push(Location.create(classTarget.decl.uri, classTarget.decl.nameRange));
+    if (includeDeclaration) result.exact.push(location(classTarget.decl.uri, classTarget.decl.nameRange));
   } else if (target.kind === 'member' && target.members?.length && target.members[0].owner && !target.heuristic) {
     memberTarget = target.members[0];
     name = memberTarget.decl.name;
-    if (includeDeclaration) result.exact.push(Location.create(memberTarget.decl.uri, memberTarget.decl.nameRange));
+    if (includeDeclaration) result.exact.push(location(memberTarget.decl.uri, memberTarget.decl.nameRange));
   } else if ((target.kind === 'procedure' || target.kind === 'member') && target.members?.length) {
     memberTarget = target.members[0];
     name = memberTarget.decl.name;
@@ -111,7 +112,7 @@ export async function findReferences(
         const offset = toOffset(ll, lineNo, m.index);
         if (s.commentStart >= 0 && m.index >= s.commentStart) continue;
         const range = { start: { line: lineNo, character: m.index }, end: { line: lineNo, character: m.index + name.length } };
-        const loc = Location.create(f.uri, range);
+        const loc = location(f.uri, range);
         const inString = ll.strings.find((st) => offset > st.start && offset < st.end);
         const before = ll.masked.substring(0, offset);
 
@@ -171,7 +172,7 @@ export async function findReferences(
 }
 
 /** Los archivos donde buscar: uno solo, o todo el índice menos lo que los plugins dejen afuera. */
-function filesToSearch(index: SymbolIndex, api: HostApi, opts: ReferenceOptions): FileEntry[] {
+function filesToSearch(index: SymbolIndex, api: AnalysisApi, opts: ReferenceOptions): FileEntry[] {
   if (opts.onlyUri) {
     const f = index.getFile(opts.onlyUri);
     return f ? [f] : [];

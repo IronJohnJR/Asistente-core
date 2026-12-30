@@ -1,21 +1,21 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { SymbolIndex, LayerInfo } from '../src/core/index/symbolIndex';
-import { parsePrg } from '../src/core/parser/prgParser';
-import { readPrgSync } from '../src/core/text/encoding';
-import { pathToUri } from '../src/core/uri';
-import { buildCursorContext, Resolver } from '../src/core/features/resolve';
-import type { HostApi, VfpPlugin } from '../src/core/plugin';
+import { SymbolIndex, LayerInfo } from '../src/index/symbolIndex';
+import { parsePrg } from '../src/parser/prgParser';
+import { readPrgSync } from '../src/text/encoding';
+import { pathToUri } from '../src/uri';
+import { buildCursorContext, Resolver } from '../src/features/resolve';
+import type { AnalysisApi, AnalysisPlugin } from '../src/plugin';
 import { FIXTURES, posOf } from './helpers';
 
 const WS: LayerInfo = { id: 'ws', label: 'asignaciones', priority: 0, role: 'source' };
 
 const index = new SymbolIndex();
 const texts = new Map<string, string>();
-let plugins: VfpPlugin[] = [];
+let plugins: AnalysisPlugin[] = [];
 const resolver = new Resolver(index, () => plugins, () => api);
-const api = { index, resolver, plugins: () => plugins } as unknown as HostApi;
+const api = { index, resolver, plugins: () => plugins } as unknown as AnalysisApi;
 
 beforeAll(() => {
   const dir = path.join(FIXTURES, 'asignaciones');
