@@ -527,6 +527,18 @@ export const CORE_RULES: RuleDef[] = [
     tags: ['herencia'],
   },
   {
+    code: 'M1',
+    title: 'Método llamado sin this',
+    defaultSeverity: 'warning',
+    category: 'sintaxis',
+    // La línea falla al ejecutarse: VFP busca una función suelta con ese nombre y no la encuentra.
+    type: 'bug',
+    impacts: confiabilidad('high'),
+    remediation: 5,
+    docAnchor: 'm1',
+    tags: ['trampa'],
+  },
+  {
     code: 'L1',
     title: 'Variable no declarada',
     defaultSeverity: 'information',

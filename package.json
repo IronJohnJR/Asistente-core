@@ -1,6 +1,6 @@
 {
   "name": "asistente-core",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Núcleo de análisis de Visual FoxPro: parser, índice de símbolos, resolución de tipos y reglas de diagnóstico, sin editor.",
   "author": "Juan Rossano",
   "license": "MPL-2.0",

@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.5.1
+
+- Regla nueva `M1`: método de la clase llamado sin `this.`, con su corrección.
+- El `NOTE` que se genera desde la firma va en ASCII, que es lo que pide `N5`.
+
 ## 0.5.0
 
 Primera versión como proyecto independiente. El código viene del núcleo de Asistente VFP 0.4.1, con su historial.

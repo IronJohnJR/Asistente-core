@@ -9,6 +9,7 @@ import { argumentDiagnostics } from './features/argumentTypes';
 import { deprecatedUseDiagnostics } from './features/deprecatedUses';
 import { publishedSeverity, semicolonFix, type PublishedSeverity } from './features/diagnostics';
 import { DEFAULT_MAX_METHOD_LINES, LONG_METHOD, longMethodDiagnostics } from './features/methodLength';
+import { addThisFix, MISSING_THIS, missingThisDiagnostics } from './features/missingThis';
 import { DEEP_NESTING, DEFAULT_MAX_NESTING, deepNestingDiagnostics } from './features/nesting';
 import { noteDiagnostics, noteFixes, reclassifyNoteDiagnostics } from './features/noteDiagnostics';
 import { buildCursorContext } from './features/resolve';
@@ -94,6 +95,7 @@ export function analyzeFile({ uri, text, parsed, layer }: AnalyzeFileInput, api:
   if (checks.types || checks.dodefaultArguments || checks.assignments) {
     correr('Argumentos', 'argumentos', () => argumentDiagnostics(uri, text, parsed, index, resolver, layer, checks));
   }
+  if (!rules.isOff(MISSING_THIS)) correr('Llamadas sin this', 'sin this', () => missingThisDiagnostics(uri, text, parsed, api));
   if (!rules.isOff('L2')) correr('Locales sin usar', 'locales', () => unusedLocalDiagnostics(uri, text, parsed, api));
   if (!rules.isOff(LONG_METHOD)) {
     const max = rules.numberOption(LONG_METHOD, 'max', DEFAULT_MAX_METHOD_LINES);
@@ -122,6 +124,7 @@ export function fixesFor(diagnostic: FixTarget, lines: string[], options: { note
     semicolonFix(diagnostic, lines[diagnostic.range.start.line] ?? ''),
     declareLocalFix(diagnostic, options.eol),
     dropLocalFix(diagnostic, lines),
+    addThisFix(diagnostic),
   ].filter((f): f is Fix => !!f);
   return [...una, ...noteFixes(diagnostic, lines, options.noteCategories, options.eol)];
 }

@@ -26,16 +26,16 @@ export function leadingWhitespace(line: string): string {
   return /^\s*/.exec(line)![0];
 }
 
-/** Genera un NOTE a partir de la firma. */
+/** Genera un NOTE a partir de la firma. Los textos de ejemplo van en ASCII, que es lo que pide N5. */
 export function generateNote(member: MemberDecl, indent: string, category = 'Categoria'): string[] {
-  const rows: string[] = [`${indent}NOTE\t[${category}] Resumen de qué hace.`];
+  const rows: string[] = [`${indent}NOTE\t[${category}] Resumen de que hace.`];
   const cont = `${indent}\t\t`;
   if (member.params.length) {
     rows.push(`${cont}Parametros:`);
-    for (const p of member.params) rows.push(`${cont}\t${p.name} - Descripción.`);
+    for (const p of member.params) rows.push(`${cont}\t${p.name} - Descripcion.`);
   }
   if (member.returnType && member.returnType.toLowerCase() !== 'void') {
-    rows.push(`${cont}Retorna: ${member.returnType} - Descripción.`);
+    rows.push(`${cont}Retorna: ${member.returnType} - Descripcion.`);
   }
   return normalizeContinuations(rows);
 }
@@ -50,11 +50,11 @@ export function addParamRows(blockLines: string[], names: string[]): string[] {
     let last = headerIdx;
     for (let i = headerIdx + 1; i < lines.length && !HEADER_OTHER.test(lines[i]); i++) last = i;
     const rowIndent = last > headerIdx ? leadingWhitespace(lines[last]) : `${leadingWhitespace(lines[headerIdx])}\t`;
-    lines.splice(last + 1, 0, ...names.map((n) => `${rowIndent}${n} - Descripción.`));
+    lines.splice(last + 1, 0, ...names.map((n) => `${rowIndent}${n} - Descripcion.`));
   } else {
     const otherIdx = lines.findIndex((l, i) => i > 0 && HEADER_OTHER.test(l));
     const at = otherIdx >= 0 ? otherIdx : lines.length;
-    lines.splice(at, 0, `${cont}Parametros:`, ...names.map((n) => `${cont}\t${n} - Descripción.`));
+    lines.splice(at, 0, `${cont}Parametros:`, ...names.map((n) => `${cont}\t${n} - Descripcion.`));
   }
   return normalizeContinuations(lines);
 }
