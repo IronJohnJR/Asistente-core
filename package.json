@@ -1,0 +1,39 @@
+{
+  "name": "asistente-core",
+  "version": "0.5.0",
+  "description": "Núcleo de análisis de Visual FoxPro: parser, índice de símbolos, resolución de tipos y reglas de diagnóstico, sin editor.",
+  "author": "Juan Rossano",
+  "license": "MPL-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IronJohnJR/Asistente-core.git"
+  },
+  "bugs": {
+    "url": "https://github.com/IronJohnJR/Asistente-core/issues"
+  },
+  "homepage": "https://github.com/IronJohnJR/Asistente-core#readme",
+  "keywords": ["vfp", "foxpro", "visual foxpro", "prg", "linter"],
+  "engines": { "node": ">=18" },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": { "vfp-analizar": "./dist/cli.js" },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fast-glob": "3.3.2",
+    "iconv-lite": "0.6.3",
+    "picomatch": "^2.3.1",
+    "vscode-uri": "3.0.8"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.6",
+    "@types/picomatch": "^2.3.4",
+    "esbuild": "0.24.0",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8"
+  }
+}
