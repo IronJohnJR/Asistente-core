@@ -173,3 +173,39 @@ export function nativeFunctionsWithPrefix(prefix: string, limit: number): Native
 export function nativeFunction(name: string): NativeFunction | undefined {
   return CATALOG.get(name.toLowerCase());
 }
+
+/** Las nativas que no están en el catálogo: sin ayuda de parámetros, pero su nombre no es de nadie más. */
+const SIN_AYUDA = new Set(
+  (
+    'acos aclass adatabases adbobjects adir aelement aerror afont agetclass agetfileversion ainstance amouseobj ' +
+    'anetresources ansitooem aprinters aselobj asin astackinfo asubscript at_c ataginfo atan atcc atcline atline ' +
+    'atn2 aused avcxclasses bar barcount barprompt bindevent bintoc bitand bitclear bitlshift bitnot bitor ' +
+    'bitrshift bitset bittest bitxor candidate capslock cast cdow cdx ceiling chrsaw chrtranc cmonth cntbar cntpad ' +
+    'col com comarray comclassinfo comprop comreturnerror cos cpconvert cpcurrent cpdbf createbinary createobjectex ' +
+    'createoffline ctobin curdir cursorgetprop cursorsetprop cursortoxml curval dbc dbf dbgetprop dbsetprop dbused ' +
+    'ddeaborttrans ddeadvise ddeenabled ddeexecute ddeinitiate ddelasterror ddepoke dderequest ddesetoption ' +
+    'ddesetservice ddesettopic ddeterminate defaultext deleted descending difference diskspace displaypath dmy ' +
+    'dodefault dow drivetype droppoffline dtor dtot editsource error eventhandler exp fchsize fclose fcount fcreate ' +
+    'fdate feof ferror fflush fgets filter fklabel fkmax fldlist flock floor flush fontmetric fopen for forcepath ' +
+    'fputs fread fseek fsize ftime fv fwrite getbar getcolor getcp getcursoradapter getdir getfile getfldstate ' +
+    'getfont getinterface getnextmodified getobject getpad getpict getprinter getautoincvalue header home hour ' +
+    'idxcollate imestatus indbc inkey inputbox insmode isalpha isblank iscolor isdigit isexclusive isflocked ' +
+    'ishosted isleadbyte islower ismemofetched ismouse ispen isreadonly isrlocked istransactable isupper justdrive ' +
+    'justpem key keymatch lastkey leftc lenc likec lineno loadpicture locfile lock log log10 lookup lrow lupdate ' +
+    'makettransactable mcol mdown mdx mdy memory menu message minute mrkbar mrkpad mrow mton mwindow ndx normalize ' +
+    'ntom numlock oemtoansi oldval on order os pad parameters payment pcol pem pi popup primary printstatus prmbar ' +
+    'prmpad program prompt prow prtinfo putfile pv quarter raiseevent rand ratc ratline rdlevel readkey recsize ' +
+    'refresh relation requery rgb rgbscheme rightc rlock row rtod savepicture scheme scols sec seconds set ' +
+    'setfldstate sign sin skpbar skppad soundex sqlcancel sqlcolumns sqlcommit sqlconnect sqldisconnect sqlgetprop ' +
+    'sqlidledisconnect sqlmoreresults sqlprepare sqlrollback sqlsetprop sqlstringconnect sqltables sqrt srows ' +
+    'strconv stuffc substrc sysmetric tablerevert tableupdate tag tagcount tagno tan target time trim ttod txnlevel ' +
+    'txtwidth unbindevents unique updated varread version wborder wchild wcols wdockable week wexist wfont wlast ' +
+    'wlcol wlrow wmaximum wminimum wontop woutput wparent wread wrows wtitle wvisible xmltocursor xmlupdategram'
+  ).split(' '),
+);
+
+/** Si el nombre es de una función nativa de VFP, tenga o no ayuda en el catálogo. */
+export function isNativeFunctionName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return CATALOG.has(lower) || SIN_AYUDA.has(lower);
+}

@@ -128,6 +128,7 @@ De mayor a menor: `error`, `warning`, `information` y `hint`. Con `off` la regla
 |---|---|---|
 | `D1` | `NOTE` huérfano | `warning` |
 | `D2` | Comentario terminado en `;`, que anula la línea siguiente | `error` |
+| `M1` | Método de la clase llamado sin `this.` | `warning` |
 | `A1` | Más argumentos que parámetros en `dodefault()` | `warning` |
 | `T1` | Argumento de un tipo distinto al del parámetro | `information` |
 | `T2` | Valor de un tipo distinto al de la variable | `information` |
