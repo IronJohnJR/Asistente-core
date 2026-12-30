@@ -132,6 +132,48 @@ describe('CLI', () => {
     expect(j.hallazgos.filter((h: { codigo: string }) => h.codigo === 'D2')).toMatchObject([{ archivo: 'misc/NoteTrampa.prg', severidad: 'error' }]);
   });
 
+  it('--only da lo mismo que filtrar el análisis completo', async () => {
+    const todo = JSON.parse((await correr(FIXTURES, '--format', 'json')).out);
+    const nombres = [...new Set(todo.hallazgos.map((h: { archivo: string }) => h.archivo))].slice(0, 2) as string[];
+    const r = await correr(FIXTURES, '--format', 'json', ...nombres.flatMap((n) => ['--only', path.join(FIXTURES, n)]));
+    const solo = JSON.parse(r.out);
+    expect(solo.archivos).toBe(2);
+    expect(solo.hallazgos.length).toBeGreaterThan(0);
+    expect(solo.hallazgos).toEqual(todo.hallazgos.filter((h: { archivo: string }) => nombres.includes(h.archivo)));
+  });
+
+  it('--only con un archivo que no se puede analizar da 2', async () => {
+    escribir('cosa.prg', CUERPO);
+    escribir('grande.prg', [...CUERPO, `* ${'x'.repeat(2048)}`]);
+    const config = path.join(dir, 'c.json');
+    fs.writeFileSync(config, JSON.stringify({ 'index.maxFileSizeKB': 1 }));
+    expect((await correr(dir, '--only', path.join(dir, 'otra.prg'))).err).toContain('no está entre los archivos indexados');
+    const r = await correr(dir, '--config', config, '--only', path.join(dir, 'grande.prg'));
+    expect(r.codigo).toBe(2);
+    expect(r.err).toContain('no se analiza entero');
+  });
+
+  it('--cache da el mismo resultado y ve los cambios', async () => {
+    escribir('cosa.prg', CUERPO);
+    const cache = path.join(dir, 'cache');
+    const primera = await correr(dir, '--cache', cache);
+    expect(fs.readdirSync(cache).length).toBeGreaterThan(0);
+    expect(await correr(dir, '--cache', cache)).toEqual(primera);
+    escribir('cosa.prg', CUERPO.filter((l) => !l.includes('lcSobra')));
+    expect((await correr(dir, '--cache', cache)).out).toMatch(/1 hallazgos\.$/);
+  });
+
+  it('--cache no pisa un archivo que ya existe', async () => {
+    escribir('cosa.prg', CUERPO);
+    const config = path.join(dir, 'config.json');
+    fs.writeFileSync(config, '{}');
+    expect((await correr(dir, '--cache', config)).codigo).toBe(2);
+    expect(fs.readFileSync(config, 'utf8')).toBe('{}');
+    // Una carpeta nueva terminada en .json tampoco activa la limpieza del formato viejo.
+    expect((await correr(dir, '--cache', path.join(dir, 'nueva.json'))).codigo).toBe(0);
+    expect(fs.statSync(path.join(dir, 'nueva.json')).isDirectory()).toBe(true);
+  });
+
   it('los errores de uso y de configuración dan 2 y explican qué pasó', async () => {
     const roto = path.join(dir, 'roto.json');
     fs.writeFileSync(roto, '{');

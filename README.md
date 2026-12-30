@@ -7,28 +7,14 @@ Lo usa la extensión [Asistente VFP](https://github.com/IronJohnJR/Asistente-vfp
 ## Línea de comandos
 
 ```bash
-npm install
+npm ci
 npm run build
-node dist/cli.js <raíz> [--config vfp-reglas.json] [--format texto|json] [--fail-on error|warning]
+npm install -g .
+vfp-analizar <raíz>
 ```
 
-| Código de salida | Significa |
-|---|---|
-| `0` | No hay hallazgos de la severidad pedida (`error`, si no se indica) |
-| `1` | Hay hallazgos |
-| `2` | No se pudo analizar, o falló una regla y el resultado está incompleto |
-
-La configuración usa las mismas claves que la extensión, con o sin el prefijo `vfp.`:
-
-```json
-{
-  "diagnostics.rules": { "L1": "warning", "S138": { "severity": "warning", "max": 80 } },
-  "note.categories": ["Contrato", "Obsoleto"],
-  "extraRoots": ["../Biblioteca"]
-}
-```
-
-Por ahora este archivo lo lee solo la CLI; la extensión sigue usando la configuración de VS Code. Las rutas relativas se resuelven desde la raíz analizada.
+- [Guía de la línea de comandos](docs/cli.md): opciones, configuración, formato JSON, códigos de salida e integración continua.
+- [Uso con agentes de IA](docs/agentes.md): cómo instruir a Claude Code u otro agente para que analice sus propios cambios.
 
 ## Como biblioteca
 

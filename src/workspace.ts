@@ -110,7 +110,7 @@ export interface WorkspaceOptions {
   plugins?: AnalysisPlugin[];
   /** Prefijos de supresión además de `vfp`. */
   suppressPrefixes?: string[];
-  /** Archivo de cache del índice; sin él se parsea todo cada vez. */
+  /** Dónde guardar la cache del índice (una carpeta con ese nombre, sin `.json`); sin ella se parsea todo cada vez. */
   cacheFile?: string;
   log?(message: string): void;
   onError?(message: string): void;
@@ -178,7 +178,8 @@ export async function createWorkspace(options: WorkspaceOptions): Promise<Worksp
         onError(`${pl.id}: ${(e as Error).message}`);
       }
     }
-    await cache?.save().catch((e: Error) => onError(e.message));
+    // No poder guardar la cache no afecta el resultado: se avisa, pero no es un error del análisis.
+    await cache?.save().catch((e: Error) => log(e.message));
   };
   const api: AnalysisApi = {
     index,

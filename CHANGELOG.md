@@ -10,3 +10,5 @@ Primera versión como proyecto independiente. El código viene del núcleo de As
 - Las correcciones se devuelven como datos (`Fix`), sin formato de editor.
 - Los plugins registran sus reglas con `registerRules`, sin necesitar una conexión.
 - Línea de comandos `vfp-analizar`, con salida de texto o JSON.
+- `--only` informa archivos puntuales sin dejar de indexar el sistema, y `--cache` evita volver a parsear lo que no cambió.
+- Guías de la [línea de comandos](docs/cli.md) y del [uso con agentes de IA](docs/agentes.md).
